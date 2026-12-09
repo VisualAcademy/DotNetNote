@@ -132,7 +132,7 @@
         <PackageReference Include="Serilog.Extensions.Logging" Version="11.0.1" />
         <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
         <PackageReference Include="Serilog.Sinks.MSSqlServer" Version="10.0.1" />
-        <PackageReference Include="Stripe.net" Version="53.2.0" />
+        <PackageReference Include="Stripe.net" Version="53.2.1" />
         <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
         <PackageReference Include="Twilio" Version="8.3.0" />
     </ItemGroup>
