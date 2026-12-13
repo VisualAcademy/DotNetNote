@@ -23,6 +23,16 @@ ASP.NET Core 초기 버전부터 업그레이드한 소스이므로 Program.cs �
 
 .NET 8 프로젝트 템플릿 이상을 사용하면 그 방법을 그대로 사용하면 됩니다. 
 
+## 솔루션 구성
+
+- `DotNetNote/DotNetNote.slnx`: 최신 ASP.NET Core 솔루션
+- `DotNetNote/DotNetNote/`: MVC, Razor Pages, Blazor Server, Web API 웹 프로젝트
+- `DotNetNote/DotNetNote.Models/`: 모델 및 데이터 액세스 프로젝트
+- `DotNetNote/DotNetNote.SqlServer/`: SQL Server 데이터베이스 프로젝트
+- `docs/DotNetNote.Docs/`: DocFX 문서
+
+기존 프로젝트 템플릿별 실습 소스는 Git 커밋 이력에서 확인할 수 있습니다. 최신 실습은 위 솔루션을 기준으로 진행합니다.
+
 ## ASP.NET & Core를 다루는 기술 - 닷넷코어 파트 전체 소스
 
 ASP.NET & Core를 다루는 기술 책의 닷넷코어 파트 전체 소스의 최신 버전은 현재 리포지토리에 적용되어 있습니다.
