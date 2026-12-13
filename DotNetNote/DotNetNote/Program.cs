@@ -246,7 +246,20 @@ public partial class Program
 
         builder.Services.AddScoped<IPhotoLogService, InMemoryPhotoLogService>();
 
+        // Standalone development health checks (formerly Aspire ServiceDefaults).
+        builder.Services.AddHealthChecks()
+            .AddCheck("self", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy(), tags: ["live"]);
+
         var app = builder.Build();
+
+        if (app.Environment.IsDevelopment())
+        {
+            app.MapHealthChecks("/health");
+            app.MapHealthChecks("/alive", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+            {
+                Predicate = check => check.Tags.Contains("live")
+            });
+        }
 
 
         // ---------------------------------------------------------

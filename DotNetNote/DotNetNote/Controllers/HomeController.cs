@@ -79,6 +79,8 @@ public class HomeController : Controller
         return View();
     }
 
+    public IActionResult Chat() => View();
+
     public IActionResult Privacy() => View();
 
     public IActionResult About()

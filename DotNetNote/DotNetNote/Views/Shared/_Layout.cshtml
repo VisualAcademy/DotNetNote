@@ -87,13 +87,13 @@
     </environment>
 
     @* Vue.js 사용을 위한 라이브러리 포함 *@
-    <script type="importmap">
+    <!script type="importmap">
         {
         "imports": {
         "vue": "https://unpkg.com/vue@3/dist/vue.esm-browser.prod.js"
         }
         }
-    </script>
+    </!script>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/axios/0.26.0/axios.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/azunt@1.1.1/src/azunt.js"></script>
@@ -133,6 +133,12 @@
                                 <a class="dropdown-item" asp-area="" asp-controller="Home" asp-action="About">정보</a>
                                 <a class="dropdown-item" asp-area="" asp-controller="Home" asp-action="Contact">연락처</a>
                                 <a class="dropdown-item" asp-area="" asp-controller="Goodies" asp-action="Index">Goodies</a>
+                                <div class="dropdown-divider"></div>
+                                <a class="dropdown-item" asp-area="" asp-controller="Home" asp-action="Chat">Chat</a>
+                                <a class="dropdown-item" asp-area="" asp-controller="ExamDemo" asp-action="Index">Exam Demo</a>
+                                <a class="dropdown-item" asp-area="" asp-page="/RazorPages/Index">Razor Pages Home</a>
+                                <a class="dropdown-item" asp-area="" asp-page="/RazorPages/Privacy">Razor Pages Privacy</a>
+                                <a class="dropdown-item" href="/background-checks/manager">Background Check Manager</a>
                             </div>
                         </li>
 
@@ -310,8 +316,9 @@
             </div>
         </div>
 
-        <div class="container text-center">
-            호스팅 서비스 제공: Microsoft Azure
+        <div class="container text-center small">
+            <div>현재 사이트는 <a href="https://azure.microsoft.com/" target="_blank" rel="noopener noreferrer">Microsoft Azure</a>에서 서비스되고 있습니다.</div>
+            <div>현재 사이트는 <a href="https://mvp.microsoft.com/" target="_blank" rel="noopener noreferrer">Microsoft MVP</a>의 후원으로 운영되고 있습니다.</div>
         </div>
     </footer>
 

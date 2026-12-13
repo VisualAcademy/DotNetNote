@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 
-namespace DotNetNote.Web.Controllers
+namespace DotNetNote.Controllers
 {
     public class MissionController : Controller
     {
