@@ -164,7 +164,6 @@ public partial class Program
             ?? throw new InvalidOperationException("DefaultConnection is missing in configuration.");
 
         builder.Services.AddDependencyInjectionContainerForNoteApp(defaultConnStr, Azunt.Models.Enums.RepositoryMode.EfCore);
-        builder.Services.AddTransient<NoteDbContextFactory>();
         //builder.Services.AddScoped<INoteStorageService, LocalNoteStorageService>(); 
         #endregion
 

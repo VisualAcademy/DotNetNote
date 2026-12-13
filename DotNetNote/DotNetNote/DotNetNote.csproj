@@ -50,6 +50,12 @@
     </ItemGroup>
 
     <ItemGroup>
+        <EmbeddedResource Include="..\DotNetNote.SqlServer\dbo\Tables\DotNetNote\00_01_Notes.sql" LogicalName="DotNetNote.LegacyBoard.Notes.sql" />
+        <EmbeddedResource Include="..\DotNetNote.SqlServer\dbo\Tables\DotNetNote\00_02_NoteComments.sql" LogicalName="DotNetNote.LegacyBoard.NoteComments.sql" />
+        <EmbeddedResource Include="..\DotNetNote.SqlServer\dbo\Stored Procedures\DotNetNote\*.sql" LogicalName="DotNetNote.LegacyBoard.%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\DotNetNote.Models\DotNetNote.Models.csproj" />
     </ItemGroup>
 
@@ -80,7 +86,7 @@
         <PackageReference Include="Azunt.FileManagement" Version="1.0.6" />
         <PackageReference Include="Azunt.IncidentManagement" Version="1.0.3" />
         <PackageReference Include="Azunt.MediaThemeManagement" Version="1.0.0" />
-        <PackageReference Include="Azunt.NoteManagement" Version="1.0.4" />
+        <PackageReference Include="Azunt.NoteManagement" Version="1.1.0" />
         <PackageReference Include="Azunt.PostManagement" Version="1.0.1" />
         <PackageReference Include="Azunt.ProgressiveTypeManagement" Version="1.0.1" />
         <PackageReference Include="Azunt.ReasonManagement" Version="1.0.3" />

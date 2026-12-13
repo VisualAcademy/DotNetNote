@@ -71,6 +71,27 @@ body {
 }
 
 
+/* DotNetNote MVC layout: the multi-line footer must remain in normal flow. */
+body.dotnetnote-mvc-layout {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    margin-bottom: 0;
+}
+
+.dotnetnote-mvc-layout > .dotnetnote-main-content {
+    flex: 1 0 auto;
+}
+
+.dotnetnote-mvc-layout > .footer {
+    position: static;
+    flex-shrink: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+    padding: 1.5rem 0;
+}
+
 /* Carousel */
 .carousel-caption p {
     font-size: 20px;

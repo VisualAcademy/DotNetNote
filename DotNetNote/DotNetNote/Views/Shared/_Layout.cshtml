@@ -98,7 +98,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/axios/0.26.0/axios.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/azunt@1.1.1/src/azunt.js"></script>
 </head>
-<body>
+<body class="dotnetnote-mvc-layout">
     <header>
         <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
             <div class="container">
@@ -256,7 +256,7 @@
         </nav>
     </header>
 
-    <div class="container">
+    <div class="container dotnetnote-main-content">
         <main role="main" class="pb-3">
 
             @RenderBody()
@@ -279,7 +279,6 @@
             </environment>
         </main>
 
-        <br /><br /><br /><br /><br /><br /> @* 임시 테스트 *@
     </div>
 
     <footer class="border-top footer text-muted">

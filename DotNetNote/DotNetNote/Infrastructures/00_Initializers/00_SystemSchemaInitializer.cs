@@ -36,6 +36,8 @@ public static class SystemSchemaInitializer
         InitializeTenantsTable(services, logger, forMaster: true);
         InitializePostsTable(services, logger, forMaster: true);
         InitializeNotesTable(services, logger, forMaster: true);
+        RunStep(logger, "DotNetNote legacy board initialization", true,
+            () => DotNetNoteLegacyBoardInitializer.Initialize(services));
         InitializeSignInsTable(services, logger, forMaster: true);
 
         // TenantSettings 스키마/시드 (마스터 DB)

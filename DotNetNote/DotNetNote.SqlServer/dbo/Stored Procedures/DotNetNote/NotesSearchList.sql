@@ -15,7 +15,7 @@ AS
         Case @SearchField 
             When 'Name' Then [Name] 
             When 'Title' Then Title 
-            When 'Content' Then Content 
+            When 'Content' Then CONVERT(NVARCHAR(MAX), Content) 
             Else 
             @SearchQuery 
         End 
