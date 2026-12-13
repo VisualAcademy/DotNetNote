@@ -1,11 +1,14 @@
 <Project>
   <PropertyGroup>
     <BuildDocsOnBuild Condition="'$(BuildDocsOnBuild)' == ''">true</BuildDocsOnBuild>
+    <ForceDocFxBuild Condition="'$(ForceDocFxBuild)' == ''">false</ForceDocFxBuild>
     <DocFxVersion Condition="'$(DocFxVersion)' == ''">2.78.5</DocFxVersion>
     <DocFxRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../docs/DotNetNote.Docs'))</DocFxRoot>
     <DocFxOutput>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/obj/DocFxSite'))</DocFxOutput>
     <DocFxBuildStamp>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/obj/DocFxBuild.stamp'))</DocFxBuildStamp>
-    <!-- Ensure F5 performs the build, even for external docs and deleted files. -->
+    <DocFxInputManifest>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/obj/DocFxInputs.manifest'))</DocFxInputManifest>
+    <_DocFxTargetsFile>$(MSBuildThisFileFullPath)</_DocFxTargetsFile>
+    <!-- Let MSBuild check the external source tree even when only files were added or deleted. -->
     <DisableFastUpToDateCheck Condition="'$(BuildDocsOnBuild)' == 'true'">true</DisableFastUpToDateCheck>
   </PropertyGroup>
 
@@ -18,23 +21,59 @@
     </None>
   </ItemGroup>
 
-  <ItemGroup Condition="'$(BuildDocsOnBuild)' == 'true'">
-    <UpToDateCheckInput Include="$(DocFxRoot)/**/*" Exclude="$(DocFxRoot)/_site/**/*;$(DocFxRoot)/obj/**/*" Set="DocFx" />
-    <UpToDateCheckOutput Include="$(DocFxBuildStamp);$(DocFxOutput)/index.html" Set="DocFx" />
-  </ItemGroup>
-
-  <!-- .NET 10+ tool exec restores/caches the pinned tool without changing the existing EF tool manifest. -->
+  <!-- Check source contents on every real build, but invoke DocFX only when necessary. -->
   <Target Name="BuildDocFx" BeforeTargets="Build"
           Condition="'$(BuildDocsOnBuild)' == 'true' and '$(DesignTimeBuild)' != 'true'">
-    <Message Text="Building DotNetNote documentation with DocFX $(DocFxVersion)..." Importance="high" />
-    <Delete Files="$(DocFxBuildStamp)" />
-    <RemoveDir Directories="$(DocFxOutput)" />
-    <MakeDir Directories="$(DocFxOutput)" />
-    <Exec WorkingDirectory="$(DocFxRoot)"
+    <Error Condition="!Exists('$(DocFxRoot)/docfx.json')"
+           Text="The DocFX configuration file was not found: $(DocFxRoot)/docfx.json" />
+    <MakeDir Directories="$(MSBuildProjectDirectory)/obj" />
+
+    <!-- Enumerate at execution time to detect new and deleted files. Include the build rules themselves. -->
+    <ItemGroup>
+      <_DocFxSource Include="$(DocFxRoot)/**/*"
+                    Exclude="$(DocFxRoot)/_site/**/*;$(DocFxRoot)/obj/**/*" />
+      <_DocFxSource Include="$(_DocFxTargetsFile)" />
+    </ItemGroup>
+    <GetFileHash Files="@(_DocFxSource)" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="_DocFxHashedSource" />
+    </GetFileHash>
+    <WriteLinesToFile File="$(DocFxInputManifest)"
+                      Lines="DocFxVersion=$(DocFxVersion);DocFxOutput=$(DocFxOutput);@(_DocFxHashedSource->'%(FullPath)|%(FileHash)')"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
+    <GetFileHash Files="$(DocFxInputManifest)" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="_DocFxCurrentSignature" />
+    </GetFileHash>
+    <ReadLinesFromFile File="$(DocFxBuildStamp)" Condition="Exists('$(DocFxBuildStamp)')">
+      <Output TaskParameter="Lines" ItemName="_DocFxLastSuccessfulSignature" />
+    </ReadLinesFromFile>
+    <PropertyGroup>
+      <_DocFxNeedsBuild>false</_DocFxNeedsBuild>
+      <_DocFxNeedsBuild Condition="'$(ForceDocFxBuild)' == 'true' or !Exists('$(DocFxBuildStamp)') or !Exists('$(DocFxOutput)/index.html') or '$(_DocFxCurrentSignature)' != '@(_DocFxLastSuccessfulSignature)'">true</_DocFxNeedsBuild>
+    </PropertyGroup>
+
+    <Message Condition="'$(_DocFxNeedsBuild)' != 'true'"
+             Text="[DocFX] Documentation is up to date. Skipping DocFX build." Importance="high" />
+    <Message Condition="'$(_DocFxNeedsBuild)' == 'true'"
+             Text="[DocFX] Building DotNetNote documentation with DocFX $(DocFxVersion)..." Importance="high" />
+
+    <!-- A failed build must not leave a valid success stamp. Full regeneration removes obsolete pages. -->
+    <Delete Files="$(DocFxBuildStamp)" Condition="'$(_DocFxNeedsBuild)' == 'true'" />
+    <RemoveDir Directories="$(DocFxOutput)" Condition="'$(_DocFxNeedsBuild)' == 'true'" />
+    <MakeDir Directories="$(DocFxOutput)" Condition="'$(_DocFxNeedsBuild)' == 'true'" />
+    <Exec WorkingDirectory="$(DocFxRoot)" Condition="'$(_DocFxNeedsBuild)' == 'true'"
           Command="dotnet tool exec docfx@$(DocFxVersion) --allow-roll-forward -- build docfx.json --output &quot;$(DocFxOutput)&quot;" />
-    <Error Condition="!Exists('$(DocFxOutput)/index.html')"
+    <Error Condition="'$(_DocFxNeedsBuild)' == 'true' and !Exists('$(DocFxOutput)/index.html')"
            Text="DocFX did not generate the expected documentation pages." />
-    <Touch Files="$(DocFxBuildStamp)" AlwaysCreate="true" />
+    <WriteLinesToFile File="$(DocFxBuildStamp)" Lines="$(_DocFxCurrentSignature)"
+                      Overwrite="true" Encoding="UTF-8" Condition="'$(_DocFxNeedsBuild)' == 'true'" />
+    <Message Condition="'$(_DocFxNeedsBuild)' == 'true'"
+             Text="[DocFX] Documentation build completed." Importance="high" />
+  </Target>
+
+  <!-- Remove the local documentation cache on an explicit Clean or Rebuild. -->
+  <Target Name="CleanDocFx" AfterTargets="Clean" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Delete Files="$(DocFxBuildStamp);$(DocFxInputManifest)" />
+    <RemoveDir Directories="$(DocFxOutput)" />
   </Target>
 
   <Target Name="IncludeDocFxInPublish" AfterTargets="ComputeFilesToPublish" DependsOnTargets="BuildDocFx"
