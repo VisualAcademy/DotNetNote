@@ -1,4 +1,5 @@
-﻿using Azunt.Web.Infrastructures._00_Initializers;
+﻿using StartupPerformance = DotNetNote.Diagnostics.StartupPerformance;
+using Azunt.Web.Infrastructures._00_Initializers;
 using Azunt.Web.Infrastructures._Initializers;
 using Azunt.Web.Infrastructures.Initializers;
 
@@ -14,7 +15,10 @@ public static class DatabaseInitializer
         try
         {
             // 0. 시스템
-            SystemSchemaInitializer.Initialize(services);
+            using (StartupPerformance.Measure("DB: SystemSchemaInitializer"))
+            {
+                SystemSchemaInitializer.Initialize(services);
+            }
             logger.LogInformation("시스템 테이블 초기화 완료");
         }
         catch (Exception ex)
@@ -25,7 +29,10 @@ public static class DatabaseInitializer
         try
         {
             // 1. 인증 및 사용자 초기화
-            AuthSchemaInitializer.Initialize(services);
+            using (StartupPerformance.Measure("DB: AuthSchemaInitializer"))
+            {
+                AuthSchemaInitializer.Initialize(services);
+            }
             logger.LogInformation("인증 및 사용자 초기화 완료");
         }
         catch (Exception ex)
@@ -36,7 +43,10 @@ public static class DatabaseInitializer
         try
         {
             // 2. 보안(Security) 관련 테이블 초기화
-            SecurityInitializer.Initialize(services, forMaster: true);
+            using (StartupPerformance.Measure("DB: SecurityInitializer"))
+            {
+                SecurityInitializer.Initialize(services, forMaster: true);
+            }
             logger.LogInformation("보안 관련 테이블 초기화 완료");
         }
         catch (Exception ex)
@@ -47,7 +57,10 @@ public static class DatabaseInitializer
         try
         {
             // 3. 공통 테이블 초기화
-            SchemaInitializer.Initialize(services);
+            using (StartupPerformance.Measure("DB: SchemaInitializer"))
+            {
+                SchemaInitializer.Initialize(services);
+            }
             logger.LogInformation("공통 테이블 초기화 완료");
         }
         catch (Exception ex)
@@ -58,7 +71,10 @@ public static class DatabaseInitializer
         try
         {
             // 4. 자산(Asset) 관련 테이블 초기화
-            AssetSchemaInitializer.Initialize(services);
+            using (StartupPerformance.Measure("DB: AssetSchemaInitializer"))
+            {
+                AssetSchemaInitializer.Initialize(services);
+            }
             logger.LogInformation("자산 관련 테이블 초기화 완료");
         }
         catch (Exception ex)
@@ -69,7 +85,10 @@ public static class DatabaseInitializer
         try
         {
             // 5. 커뮤니티 관련 테이블 초기화
-            CommunitySchemaInitializer.Initialize(services);
+            using (StartupPerformance.Measure("DB: CommunitySchemaInitializer"))
+            {
+                CommunitySchemaInitializer.Initialize(services);
+            }
             logger.LogInformation("커뮤니티 관련 테이블 초기화 완료");
         }
         catch (Exception ex)
@@ -80,7 +99,10 @@ public static class DatabaseInitializer
         try
         {
             // 6. 직원(Employee) 관련 테이블 초기화
-            EmployeeSchemaInitializer.Initialize(services);
+            using (StartupPerformance.Measure("DB: EmployeeSchemaInitializer"))
+            {
+                EmployeeSchemaInitializer.Initialize(services);
+            }
             logger.LogInformation("직원 관련 테이블 초기화 완료");
         }
         catch (Exception ex)
@@ -91,7 +113,10 @@ public static class DatabaseInitializer
         try
         {
             // 7. 보고서(ReportWriter) 관련 테이블 초기화
-            ReportWriterSchemaInitializer.Initialize(services);
+            using (StartupPerformance.Measure("DB: ReportWriterSchemaInitializer"))
+            {
+                ReportWriterSchemaInitializer.Initialize(services);
+            }
             logger.LogInformation("보고서 관련 테이블 초기화 완료");
         }
         catch (Exception ex)
@@ -102,7 +127,10 @@ public static class DatabaseInitializer
         try
         {
             // 8. VisualAcademy and DevLec 강의 관련 테이블 초기화
-            VisualAcademySchemaInitializer.Initialize(services);
+            using (StartupPerformance.Measure("DB: VisualAcademySchemaInitializer"))
+            {
+                VisualAcademySchemaInitializer.Initialize(services);
+            }
             logger.LogInformation("강의 관련 테이블 초기화 완료");
         }
         catch (Exception ex)

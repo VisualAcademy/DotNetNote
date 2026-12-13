@@ -1,4 +1,5 @@
-﻿using Azunt.NoteManagement;
+﻿using StartupPerformance = DotNetNote.Diagnostics.StartupPerformance;
+using Azunt.NoteManagement;
 using Azunt.SignInManagement;
 using Azunt.TenantSettingManagement;
 using System.Diagnostics;
@@ -58,6 +59,7 @@ public static class SystemSchemaInitializer
     private static void RunStep(ILogger logger, string stepName, bool forMaster, Action action)
     {
         var target = forMaster ? "마스터 DB" : "테넌트 DB";
+        using var startupMeasurement = StartupPerformance.Measure($"DB: System / {stepName}");
         var sw = Stopwatch.StartNew();
 
         try

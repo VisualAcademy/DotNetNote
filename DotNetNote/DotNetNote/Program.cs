@@ -1,3 +1,4 @@
+using StartupPerformance = DotNetNote.Diagnostics.StartupPerformance;
 using Azunt.AttachmentManagement;
 using Azunt.BundleManagement;
 using Azunt.ConclusionManagement;
@@ -56,7 +57,11 @@ public partial class Program
 {
     public static async Task Main(string[] args)
     {
+        var startupClock = System.Diagnostics.Stopwatch.StartNew();
         var builder = WebApplication.CreateBuilder(args);
+        StartupPerformance.Initialize(builder.Environment.IsDevelopment() &&
+            builder.Configuration.GetValue<bool>("Diagnostics:StartupPerformance", true), startupClock);
+        StartupPerformance.Mark("WebApplication.CreateBuilder completed");
 
         // ---------------------------------------------------------
         // Database connection
@@ -72,9 +77,12 @@ public partial class Program
         // Dapper mode is recommended for the first DotNetNote exercise
         // because it does not need to share the existing application DbContext.
         // ---------------------------------------------------------
-        builder.Services.AddDependencyInjectionContainerForAttachmentApp(
-            connectionString,
-            AttachmentServicesRegistrationExtensions.RepositoryMode.Dapper);
+        using (StartupPerformance.Measure("DI: AttachmentManagement"))
+        {
+            builder.Services.AddDependencyInjectionContainerForAttachmentApp(
+                connectionString,
+                AttachmentServicesRegistrationExtensions.RepositoryMode.Dapper);
+        }
 
 
         builder.Services.AddSingleton<IAssetRecordRepository, AssetRecordRepository>();
@@ -88,17 +96,29 @@ public partial class Program
         // The physical dbo.Bundles schema is still ensured separately
         // in DefaultConnection at application startup.
         // ---------------------------------------------------------
-        builder.Services.AddDependencyInjectionContainerForBundleApp(
-            BundleServicesRegistrationExtensions.RepositoryMode.EfCoreInMemory);
+        using (StartupPerformance.Measure("DI: BundleManagement"))
+        {
+            builder.Services.AddDependencyInjectionContainerForBundleApp(
+                BundleServicesRegistrationExtensions.RepositoryMode.EfCoreInMemory);
+        }
 
         var defaultConnectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 
         #region Reasons and Conclusions
-        builder.Services.AddDependencyInjectionContainerForReasonApp(defaultConnectionString, ReasonRepositoryMode.EfCoreSqlServer); 
-        builder.Services.AddDependencyInjectionContainerForConclusionApp(defaultConnectionString, ConclusionRepositoryMode.EfCoreSqlServer);
+        using (StartupPerformance.Measure("DI: ReasonManagement"))
+        {
+            builder.Services.AddDependencyInjectionContainerForReasonApp(defaultConnectionString, ReasonRepositoryMode.EfCoreSqlServer); 
+        }
+        using (StartupPerformance.Measure("DI: ConclusionManagement"))
+        {
+            builder.Services.AddDependencyInjectionContainerForConclusionApp(defaultConnectionString, ConclusionRepositoryMode.EfCoreSqlServer);
+        }
         #endregion
 
-        builder.Services.AddDependencyInjectionContainerForInstructionApp(defaultConnectionString, InstructionRepositoryMode.EfCoreSqlServer);
+        using (StartupPerformance.Measure("DI: InstructionManagement"))
+        {
+            builder.Services.AddDependencyInjectionContainerForInstructionApp(defaultConnectionString, InstructionRepositoryMode.EfCoreSqlServer);
+        }
 
         // 테넌트 설정 바인딩
         builder.Services.Configure<TenantSettings>(
@@ -144,7 +164,10 @@ public partial class Program
 
         builder.Services.AddDbContext<DotNetNote.Components.TodoContext>(options =>
             options.UseInMemoryDatabase("TodoList"));
-        await ConfigureServicesAsync(builder.Services, builder.Configuration);
+        using (StartupPerformance.Measure("DI: ConfigureServicesAsync (total)"))
+        {
+            await ConfigureServicesAsync(builder.Services, builder.Configuration);
+        }
 
         // ITaskService를 DI 컨테이너에 등록
         builder.Services.AddSingleton<ITaskService, TaskService>();
@@ -163,7 +186,10 @@ public partial class Program
         var defaultConnStr = builder.Configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("DefaultConnection is missing in configuration.");
 
-        builder.Services.AddDependencyInjectionContainerForNoteApp(defaultConnStr, Azunt.Models.Enums.RepositoryMode.EfCore);
+        using (StartupPerformance.Measure("DI: NoteManagement"))
+        {
+            builder.Services.AddDependencyInjectionContainerForNoteApp(defaultConnStr, Azunt.Models.Enums.RepositoryMode.EfCore);
+        }
         //builder.Services.AddScoped<INoteStorageService, LocalNoteStorageService>(); 
         #endregion
 
@@ -187,6 +213,7 @@ public partial class Program
         };
 
         // 2. 로그 구성
+        StartupPerformance.Mark("Serilog configuration starting");
         Log.Logger = new LoggerConfiguration()
             .MinimumLevel.Debug()
             .WriteTo.Console()
@@ -205,6 +232,7 @@ public partial class Program
 
         // 3. Serilog를 ASP.NET Core 로그로 사용하도록 등록
         builder.Host.UseSerilog();
+        StartupPerformance.Mark("Serilog configuration completed");
         #endregion
 
 
@@ -231,11 +259,17 @@ public partial class Program
 
 
         // 기본 연결 문자열로 모듈 등록 (Service/DbContextFactory 등)
-        builder.Services.AddTenantSettingsModule(builder.Configuration);
+        using (StartupPerformance.Measure("DI: TenantSettings"))
+        {
+            builder.Services.AddTenantSettingsModule(builder.Configuration);
+        }
 
 
         // 공통 DI 묶음
-        builder.Services.AddAzuntWeb(builder.Configuration);
+        using (StartupPerformance.Measure("DI: AddAzuntWeb"))
+        {
+            builder.Services.AddAzuntWeb(builder.Configuration);
+        }
 
 
         builder.Services.AddDbContext<LogsDbContext>(opt =>
@@ -250,7 +284,37 @@ public partial class Program
         builder.Services.AddHealthChecks()
             .AddCheck("self", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy(), tags: ["live"]);
 
+        StartupPerformance.Mark("Service registration completed; builder.Build starting");
         var app = builder.Build();
+        StartupPerformance.Mark("builder.Build completed");
+
+        if (StartupPerformance.Enabled)
+        {
+            app.Lifetime.ApplicationStarted.Register(() =>
+                StartupPerformance.Mark("ApplicationStarted"));
+
+            // Measure the first home-page GET, including MVC rendering and database reads.
+            var firstHomeRequest = 0;
+            app.Use(async (context, next) =>
+            {
+                var path = context.Request.Path.Value;
+                if (Microsoft.AspNetCore.Http.HttpMethods.IsGet(context.Request.Method) &&
+                    (string.Equals(path, "/", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(path, "/Home", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(path, "/Home/Index", StringComparison.OrdinalIgnoreCase)) &&
+                    Interlocked.CompareExchange(ref firstHomeRequest, 1, 0) == 0)
+                {
+                    using (StartupPerformance.Measure("HTTP: first homepage GET (server pipeline)"))
+                    {
+                        await next(context);
+                    }
+                }
+                else
+                {
+                    await next(context);
+                }
+            });
+        }
 
         if (app.Environment.IsDevelopment())
         {
@@ -276,7 +340,10 @@ public partial class Program
             var bundlesTableBuilder =
                 bundleSchemaScope.ServiceProvider.GetRequiredService<BundlesTableBuilder>();
 
+            using (StartupPerformance.Measure("DB: BundlesTableBuilder"))
+        {
             await bundlesTableBuilder.EnsureAsync(connectionString);
+        }
         }
 
 
@@ -299,16 +366,22 @@ public partial class Program
                 app.Configuration.GetValue<bool>(
                     "AttachmentManagement:EnsureIndexes");
 
-            await attachmentsTableBuilder.EnsureAsync(
-                connectionString,
-                ensureIndexes);
+            using (StartupPerformance.Measure("DB: AttachmentsTableBuilder"))
+            {
+                await attachmentsTableBuilder.EnsureAsync(
+                    connectionString,
+                    ensureIndexes);
+            }
         }
 
 
 
         using (var scope = app.Services.CreateScope())
         {
-            InstructionsTableBuilder.Run(scope.ServiceProvider, forMaster: true);
+            using (StartupPerformance.Measure("DB: InstructionsTableBuilder"))
+            {
+                InstructionsTableBuilder.Run(scope.ServiceProvider, forMaster: true);
+            }
         }
 
         // Configure the HTTP request pipeline.
@@ -328,13 +401,19 @@ public partial class Program
             {
                 todo.Todos.Add(new DotNetNote.Components.Todo { Id = -2, Title = "Angular", IsDone = false });
                 todo.Todos.Add(new DotNetNote.Components.Todo { Id = -1, Title = "ASP.NET Core", IsDone = true });
-                todo.SaveChanges();
+                using (StartupPerformance.Measure("DB: Todo InMemory SaveChanges"))
+                {
+                    todo.SaveChanges();
+                }
             }
         }
         // </TodoComponent>
 
         // Configure
-        Configure(app, app.Environment, app.Services);
+        using (StartupPerformance.Measure("Configure pipeline and database (total)"))
+        {
+            Configure(app, app.Environment, app.Services);
+        }
 
         #region ASP.NET Core Web API with Minimal APIs 
         {
@@ -488,6 +567,7 @@ public partial class Program
 
         app.MapControllers();
 
+        StartupPerformance.Mark("Endpoint registration completed; app.Run starting");
         app.Run();
     }
 
@@ -628,12 +708,18 @@ public partial class Program
 
         var userTableEnhancer = new UserTableEnhancer(userTableConnectionString);
 
-        await userTableEnhancer.EnsureUserTableColumnsAsync();
+        using (StartupPerformance.Measure("DB: UserTableEnhancer"))
+        {
+            await userTableEnhancer.EnsureUserTableColumnsAsync();
+        }
 
         #endregion
 
         // 의존성 주입 컨테이너 설정 호출
-        DependencyInjectionContainer(services, Configuration);
+        using (StartupPerformance.Measure("DI: DependencyInjectionContainer"))
+        {
+            DependencyInjectionContainer(services, Configuration);
+        }
 
         // HttpClient 등록
         // HttpClient 인스턴스를 DI(Dependency Injection) 컨테이너에 등록하여 재사용성을 높임
@@ -691,7 +777,10 @@ public partial class Program
 
         if (initializeDatabase)
         {
-            DatabaseInitializer.Initialize(app.ApplicationServices);
+            using (StartupPerformance.Measure("DB: DatabaseInitializer (total)"))
+            {
+                DatabaseInitializer.Initialize(app.ApplicationServices);
+            }
         }
         else
         {
@@ -715,7 +804,10 @@ public partial class Program
                 bool forMaster = bool.TryParse(employeesSection["ForMaster"], out var fm) ? fm : false;
                 bool enableSeeding = bool.TryParse(employeesSection["EnableSeeding"], out var es) ? es : false; // 기본값 false
 
-                EmployeesTableBuilder.Run(app.ApplicationServices, forMaster: forMaster, enableSeeding: enableSeeding);
+                using (StartupPerformance.Measure("DB: EmployeesTableBuilder"))
+                {
+                    EmployeesTableBuilder.Run(app.ApplicationServices, forMaster: forMaster, enableSeeding: enableSeeding);
+                }
 
                 Console.WriteLine(
                     $"Employees table initialization finished. Target={(forMaster ? "Master" : "Tenants")}, Seed={enableSeeding}"
@@ -738,9 +830,12 @@ public partial class Program
         // 기존 Employees 테이블이 있는 테넌트 DB에 LicenseNumberSort 컬럼과 인덱스를 보장합니다.
         try
         {
-            EmployeesLicenseNumberSortBuilder.Run(
-                app.ApplicationServices,
-                forMaster: true);
+            using (StartupPerformance.Measure("DB: EmployeesLicenseNumberSortBuilder"))
+            {
+                EmployeesLicenseNumberSortBuilder.Run(
+                    app.ApplicationServices,
+                    forMaster: true);
+            }
 
             Console.WriteLine("Employees LicenseNumberSort column and index initialization finished. Target=Tenants");
         }
