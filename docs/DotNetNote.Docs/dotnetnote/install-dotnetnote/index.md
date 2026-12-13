@@ -20,7 +20,7 @@ GitHub에서 소스를 내려받거나 Git으로 복제합니다.
 git clone https://github.com/VisualAcademy/DotNetNote.git
 ```
 
-`DotNetNote/DotNetNote.slnx` 또는 `DotNetNote/DotNetNote.sln`을 Visual Studio에서 엽니다. 이 리포지토리에는 이전 버전의 예제 프로젝트도 있으므로 최신 솔루션을 선택합니다.
+`DotNetNote/DotNetNote.slnx`을 Visual Studio에서 엽니다. 이 리포지토리에는 이전 버전의 예제 프로젝트도 있으므로 최신 솔루션을 선택합니다.
 
 ## 2. SQL Server 데이터베이스 게시
 

@@ -160,3 +160,49 @@ body.dotnetnote-mvc-layout {
 
 
 
+
+/* Home page: keep document scrolling independent of asynchronously loaded UI styles.
+   Do not override Bootstrap modal or native dialog scroll locking. */
+html.dotnetnote-mvc-home:not(:has(body.modal-open, dialog[open])) {
+    height: auto !important;
+    max-height: none !important;
+    overflow-y: scroll !important;
+}
+
+html.dotnetnote-mvc-home:not(:has(body.modal-open, dialog[open])) > body.dotnetnote-mvc-layout {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+}
+
+/* Bootstrap 4 book carousel: keep controls visible on white banners. */
+#carouselIndicators .carousel-control-prev,
+#carouselIndicators .carousel-control-next {
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background-color: rgba(0, 0, 0, 0.65);
+    opacity: 1;
+}
+
+#carouselIndicators .carousel-control-prev { left: 1rem; }
+#carouselIndicators .carousel-control-next { right: 1rem; }
+
+#carouselIndicators .carousel-control-prev:hover,
+#carouselIndicators .carousel-control-next:hover,
+#carouselIndicators .carousel-control-prev:focus,
+#carouselIndicators .carousel-control-next:focus {
+    background-color: rgba(0, 0, 0, 0.85);
+}
+
+#carouselIndicators .carousel-indicators li {
+    background-color: #343a40;
+    opacity: .5;
+}
+
+#carouselIndicators .carousel-indicators .active {
+    opacity: 1;
+}
