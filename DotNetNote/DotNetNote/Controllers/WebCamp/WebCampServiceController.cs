@@ -14,7 +14,7 @@ public class WebCampServiceController : Controller
             Name = "박용준 MVP",
             Photo = "박용준 MVP",
             Title = "MVP",
-            Description = "데브렉 전임강사"
+            Description = "비주얼아카데미닷컴 전임강사"
         });
         lst.Add(new WebCampSpeaker
         {

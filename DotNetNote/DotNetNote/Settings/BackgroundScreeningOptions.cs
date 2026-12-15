@@ -8,7 +8,7 @@ public sealed class BackgroundScreeningOptions
     public string ApiPrefix { get; set; } = "/v1";
     public string JwtToken { get; set; } = "";
 
-    // key: ProviderName (예: "Azunt", "DevLec")
+    // key: ProviderName (예: "Azunt")
     public Dictionary<string, BackgroundProviderOptions> Providers { get; set; } = new();
 }
 

@@ -126,7 +126,7 @@ public static class DatabaseInitializer
 
         try
         {
-            // 8. VisualAcademy and DevLec 강의 관련 테이블 초기화
+            // 8. VisualAcademy 강의 관련 테이블 초기화
             using (StartupPerformance.Measure("DB: VisualAcademySchemaInitializer"))
             {
                 VisualAcademySchemaInitializer.Initialize(services);
