@@ -261,28 +261,6 @@ public class DotNetNoteController(
         }
         ViewBag.Content = encodedContent; //[!]
 
-        // 첨부된 파일 확인
-        if (!string.IsNullOrEmpty(note.FileName) && note.FileName.Length > 1)
-        {
-            //[a] 파일 다운로드 링크: String.Format()으로 표현해 봄
-            ViewBag.FileName = string.Format(
-                "<a href='/DotNetNote/BoardDown?Id={0}'>" + "{1}{2} / 전송수: {3}</a>",
-                note.Id,
-                "<img src=\"/images/ext/ext_zip.gif\" border=\"0\">",
-                note.FileName,
-                note.DownCount);
-
-            //[b] 이미지 미리보기: C# 6.0 String 보간법으로 표현해 봄
-            if (Dul.BoardLibrary.IsPhoto(note.FileName))
-            {
-                ViewBag.ImageDown = $"<img src='/DotNetNote/ImageDown/{note.Id}'><br />";
-            }
-        }
-        else
-        {
-            ViewBag.FileName = "(업로드된 파일이 없습니다.)";
-        }
-
         // 현재 글에 해당하는 댓글 리스트와 현재 글 번호를 담아서 전달
         NoteCommentViewModel vm = new()
         {
@@ -290,8 +268,6 @@ public class DotNetNoteController(
             BoardId = note.Id
         };
         ViewBag.CommentListAndId = vm;
-
-        ViewBag.AdminDeletePassword = note.Password; // 단지 테스트용...
 
         return View(note);
     }

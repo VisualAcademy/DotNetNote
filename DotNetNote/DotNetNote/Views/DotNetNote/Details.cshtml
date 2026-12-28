@@ -1,197 +1,181 @@
 ﻿@model Note
-@inject Microsoft.Extensions.Options.IOptions<
-DotNetNote.Settings.DotNetNoteSettings > option
+@inject Microsoft.Extensions.Options.IOptions<DotNetNote.Settings.DotNetNoteSettings> Options
 
 @{
     var note = Model;
-    var settings = option.Value;
-    var siteAdmin = settings?.SiteAdmin;
-
-    var fileName = ViewBag.FileName as string;
-    var imageDown = ViewBag.ImageDown as string;
-    var content = ViewBag.Content as string;
-    var adminDeletePassword = ViewBag.AdminDeletePassword as string;
-    var commentListAndId = ViewBag.CommentListAndId as NoteCommentViewModel;
+    var comments = ViewBag.CommentListAndId as NoteCommentViewModel;
+    var canManage = note != null && note.Category != "Notice"
+        && User.IsInRole("Users") && !string.IsNullOrWhiteSpace(Options.Value.SiteAdmin)
+        && User.FindFirst("UserId")?.Value == Options.Value.SiteAdmin;
+    ViewData["Title"] = note?.Title ?? "게시판";
 }
+
+<link rel="stylesheet" href="~/css/dotnetnote-details.css" asp-append-version="true" />
 
 @if (note == null)
 {
-    <h2 style="text-align:center;">게시판</h2>
-    <span style="color: #ff0000">
-        글 정보를 찾을 수 없습니다.
-    </span>
-
-    <div style="text-align:center; margin-top: 20px;">
-        <a asp-action="Index" class="btn btn-default">리스트</a>
+    <div class="text-center py-5" lang="ko">
+        <h1 class="h4 mb-4">게시글을 찾을 수 없습니다.</h1>
+        <a asp-action="Index" class="btn btn-primary">게시판 목록</a>
     </div>
-
     return;
 }
 
-<h2 style="text-align:center;">게시판</h2>
-<span style="color: #ff0000">
-    글 보기 - 현재 글에 대해서 수정 및 삭제를 할 수 있습니다.
-</span>
-<hr />
-<table style="width: 700px; margin-left: auto; margin-right: auto;">
-    <tbody>
-        <tr style="color: white; background-color: #46698c;">
-            <td style="width: 80px; text-align: right; height: 35px;">
-                <b style="font-size: 18px">제 목</b> :
-            </td>
-            <td colspan="3">
-                <span style="font-weight:bold;font-size:18px;">
-                    @note.Title
+@{
+    var author = string.IsNullOrWhiteSpace(note.Name) ? "익명" : note.Name.Trim();
+    var hasAttachment = note.FileName is { Length: > 1 };
+    var hasContact = !string.IsNullOrWhiteSpace(note.Email) || !string.IsNullOrWhiteSpace(note.Homepage)
+        || !string.IsNullOrWhiteSpace(note.PostIp);
+}
+
+<div id="dotnetnote-details" lang="ko">
+    <div class="note-path">
+        <a asp-action="Index"><i class="fa fa-arrow-left" aria-hidden="true"></i> 게시판 목록</a>
+        <span>글 번호 @note.Id</span>
+    </div>
+
+    <article aria-labelledby="note-title">
+        <header class="note-header">
+            <h1 id="note-title">
+                @if (note.Category == "Notice")
+                {
+                    <span class="note-tag"><i class="fa fa-thumb-tack" aria-hidden="true"></i> 공지</span>
+                }
+                else if (note.Step > 0)
+                {
+                    <span class="note-tag">답글</span>
+                }
+                @note.Title
+            </h1>
+            <div class="note-meta">
+                <span class="note-avatar" aria-hidden="true">@System.Globalization.StringInfo.GetNextTextElement(author)</span>
+                <div class="note-author">
+                    @if (hasContact)
+                    {
+                        <details>
+                            <summary>
+                                @author <span class="sr-only">작성자 정보</span>
+                                <i class="fa fa-angle-down" aria-hidden="true"></i>
+                            </summary>
+                            <div class="note-contact">
+                                @if (!string.IsNullOrWhiteSpace(note.Email))
+                                {
+                                    <a href="mailto:@note.Email"><i class="fa fa-envelope-o" aria-hidden="true"></i> @note.Email</a>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(note.Homepage))
+                                {
+                                    @if (Uri.TryCreate(note.Homepage, UriKind.Absolute, out var homepage) && homepage.Scheme is "http" or "https")
+                                    {
+                                        <a href="@homepage.AbsoluteUri" target="_blank" rel="noopener noreferrer">
+                                            <i class="fa fa-globe" aria-hidden="true"></i> @note.Homepage<span class="sr-only"> (새 창)</span>
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span>홈페이지 @note.Homepage</span>
+                                    }
+                                }
+                                @if (!string.IsNullOrWhiteSpace(note.PostIp))
+                                {
+                                    <span>IP 주소 @note.PostIp</span>
+                                }
+                            </div>
+                        </details>
+                    }
+                    else
+                    {
+                        <strong>@author</strong>
+                    }
+                    <time datetime="@note.PostDate.ToString("s")" title="@note.PostDate.ToString("yyyy-MM-dd HH:mm:ss")">
+                        @note.PostDate.ToString("yyyy.MM.dd HH:mm")
+                    </time>
+                </div>
+                <div class="note-stats">
+                    <span><i class="fa fa-eye" aria-hidden="true"></i> 조회 @note.ReadCount.ToString("N0")</span>
+                    @if (comments != null)
+                    {
+                        <a href="#note-comments"><i class="fa fa-comment-o" aria-hidden="true"></i> 댓글 @comments.NoteCommentList.Count</a>
+                    }
+                </div>
+            </div>
+        </header>
+
+        <div class="note-body">
+            @if (hasAttachment && Dul.BoardLibrary.IsPhoto(note.FileName))
+            {
+                <img class="note-preview" src="@Url.Action("ImageDown", new { id = note.Id })" alt="@note.FileName" />
+            }
+            @Html.Raw(ViewBag.Content as string)
+        </div>
+
+        @if (hasAttachment)
+        {
+            var size = note.FileSize switch
+            {
+                >= 1048576 => $"{note.FileSize / 1048576.0:0.#} MB",
+                >= 1024 => $"{note.FileSize / 1024.0:0.#} KB",
+                _ => $"{note.FileSize} B"
+            };
+            <a class="note-file" asp-action="BoardDown" asp-route-id="@note.Id">
+                <i class="fa fa-paperclip" aria-hidden="true"></i>
+                <span>
+                    <strong>@note.FileName</strong>
+                    <small>@size · 다운로드 @note.DownCount.ToString("N0")회</small>
                 </span>
-            </td>
-        </tr>
-        <tr style="background-color: #efefef;">
-            <td class="text-right">
-                번 호 :
-            </td>
-            <td>
-                <span>@note.Id</span>
-            </td>
-            <td class="text-right">
-                E-mail :
-            </td>
-            <td>
-                @if (!string.IsNullOrWhiteSpace(note.Email))
-                {
-                    <a href="mailto:@note.Email">@note.Email</a>
-                }
-            </td>
-        </tr>
-        <tr style="background-color: #efefef;">
-            <td class="text-right">
-                이 름 :
-            </td>
-            <td>
-                <span>@note.Name</span>
-            </td>
-            <td class="text-right">
-                Homepage :
-            </td>
-            <td>
-                @if (!string.IsNullOrWhiteSpace(note.Homepage))
-                {
-                    <span>
-                        <a href="@note.Homepage" target="_blank">@note.Homepage</a>
-                    </span>
-                }
-            </td>
-        </tr>
-        <tr style="background-color: #efefef;">
-            <td class="text-right">
-                작성일 :
-            </td>
-            <td>
-                <span>@note.PostDate</span>
-            </td>
-            <td class="text-right">
-                IP 주소 :
-            </td>
-            <td>
-                <span>@note.PostIp</span>
-            </td>
-        </tr>
-        <tr style="background-color: #efefef;">
-            <td class="text-right">
-                조회수 :
-            </td>
-            <td>
-                <span>@note.ReadCount</span>
-            </td>
-            <td class="text-right">
-                파일 :
-            </td>
-            <td>
-                @Html.Raw(fileName)
-            </td>
-        </tr>
-        <tr>
-            <td colspan="4"
-                style="padding:10px;height:100px;vertical-align:top;">
-                @Html.Raw(imageDown)
-                @Html.Raw(content)
-            </td>
-        </tr>
-        <tr>
-            <td colspan="4">
-                <hr />
-            </td>
-        </tr>
-        <tr>
-            <td colspan="4">
-                @if (commentListAndId != null)
-                {
-                    <partial name="~/Views/DotNetNote/Widgets/_BoardCommentControl.cshtml"
-                             model="commentListAndId" />
-                }
-            </td>
-        </tr>
-    </tbody>
-</table>
+                <span class="note-download"><i class="fa fa-download" aria-hidden="true"></i> <span>다운로드</span></span>
+            </a>
+        }
 
-<div style="text-align:center;">
+        <div class="note-actions">
+            <a asp-action="Index" class="btn"><i class="fa fa-list" aria-hidden="true"></i> 목록</a>
+            <a asp-action="Edit" asp-route-id="@note.Id" class="btn">수정</a>
+            <a asp-action="Delete" asp-route-id="@note.Id" class="btn note-delete">삭제</a>
+            <a asp-action="Reply" asp-route-id="@note.Id" class="btn btn-primary"><i class="fa fa-reply" aria-hidden="true"></i> 답글 쓰기</a>
+        </div>
+        @if (canManage)
+        {
+            <div class="note-admin">
+                <a asp-action="Pinned" asp-route-id="@note.Id" class="btn">공지로 올리기</a>
+                <button type="button" id="adminDeleteBtn" data-id="@note.Id" class="btn note-delete">관리자 삭제 (데모)</button>
+            </div>
+        }
+    </article>
 
-    @if (note.Category != "Notice"
-        && User.IsInRole("Users")
-        && User.FindFirst("UserId")?.Value == siteAdmin)
+    @if (comments != null)
     {
-        <a asp-action="Pinned" asp-route-id="@note.Id" class="btn btn-danger">
-            공지로 올리기
-        </a>
-
-        <button id="adminDeleteBtn" data-id="@note.Id" class="btn btn-warning">
-            관리자 삭제 데모용
-        </button>
+        <partial name="~/Views/DotNetNote/Widgets/_BoardCommentControl.cshtml" model="comments" />
     }
-
-    <a asp-action="Delete" asp-route-id="@note.Id" class="btn btn-default">
-        삭제
-    </a>
-    <a asp-action="Edit" asp-route-id="@note.Id" class="btn btn-default">
-        수정
-    </a>
-    <a asp-action="Reply" asp-route-id="@note.Id" class="btn btn-default">
-        답변
-    </a>
-
-    <a asp-action="Index" class="btn btn-default">리스트</a>
 </div>
-<br />
 
 @section Scripts {
-    @if (TempData["Message"] != null)
+    @if (TempData["Message"] is string message)
     {
         <link href="~/lib/toastr/toastr.min.css" rel="stylesheet" />
         <script src="~/lib/toastr/toastr.min.js"></script>
         <script>
-            $(function () {
-                toastr.info('@TempData["Message"]');
-            });
+            toastr.info(@Json.Serialize(message));
         </script>
     }
 
-    <script>
-        $(function () {
-            $("#adminDeleteBtn").click(function () {
-                var postId = $(this).data("id");
+    @if (canManage)
+    {
+        <script>
+            $("#adminDeleteBtn").on("click", function () {
+                if (!window.confirm("이 게시글을 삭제하시겠습니까?")) return;
 
                 $.ajax({
-                    url: '/api/DotNetNoteService/Delete/' + postId,
+                    url: '@Url.Content("~/api/DotNetNoteService/Delete/")' + this.dataset.id,
                     method: 'POST',
-                    data: JSON.stringify({ password: '@adminDeletePassword' }),
+                    data: JSON.stringify({ password: @Json.Serialize(note.Password) }),
                     contentType: 'application/json',
                     success: function () {
-                        window.location.href = '/DotNetNote/Index';
+                        window.location.href = '@Url.Action("Index")';
                     },
                     error: function () {
                         alert("삭제 중 오류가 발생했습니다.");
                     }
                 });
             });
-        });
-    </script>
+        </script>
+    }
 }
