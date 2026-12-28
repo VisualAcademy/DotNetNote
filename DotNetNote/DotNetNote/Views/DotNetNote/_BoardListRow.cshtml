@@ -1,0 +1,62 @@
+﻿@using BoardLibrary = Dul.BoardLibrary
+@model (Note Item, bool IsNotice)
+
+@{
+    var post = Model.Item;
+    var author = !Model.IsNotice && post.Name?.Length > 5 ? post.Name[..5] : post.Name;
+}
+
+<tr class="@(Model.IsNotice ? "board-notice" : null)">
+    <td class="board-check">
+        <label>
+            <input type="checkbox" class="note-checkbox" value="@post.Id" aria-label="@post.Title 선택" />
+        </label>
+    </td>
+    <td class="board-id">
+        @if (Model.IsNotice)
+        {
+            <span><i class="fa fa-thumb-tack" aria-hidden="true"></i> 공지</span>
+        }
+        else if (post.Step == 0)
+        {
+            @post.Id
+        }
+    </td>
+    <td class="board-subject">
+        <div class="board-title-line">
+            @if (post.Step > 0)
+            {
+                <i class="fa fa-level-up fa-rotate-90" style="--depth: @Math.Min(post.Step, 4)" aria-hidden="true"></i>
+                <span class="sr-only">답글</span>
+            }
+            <a asp-action="Details" asp-route-id="@post.Id" title="@post.Title">@post.Title</a>
+            @if (post.CommentCount > 0)
+            {
+                <span class="board-comments">
+                    <i class="fa fa-comment-o" aria-hidden="true"></i>
+                    <span class="sr-only">댓글</span> @post.CommentCount
+                </span>
+            }
+            @if (!string.IsNullOrEmpty(BoardLibrary.FuncNew(post.PostDate)))
+            {
+                <span class="board-new">새 글</span>
+            }
+        </div>
+    </td>
+    <td class="board-file">
+        @if (!string.IsNullOrEmpty(post.FileName))
+        {
+            <a asp-action="BoardDown" asp-route-id="@post.Id" title="@post.FileName (@post.FileSize.ToString("N0") bytes)">
+                <i class="fa fa-paperclip" aria-hidden="true"></i>
+                <span class="sr-only">@post.FileName 다운로드</span>
+            </a>
+        }
+    </td>
+    <td class="board-author">@(string.IsNullOrEmpty(author) ? "(Unknown)" : author)</td>
+    <td class="board-date">
+        <time datetime="@post.PostDate.ToString("s")" title="@post.PostDate.ToString("yyyy-MM-dd HH:mm:ss")">
+            @BoardLibrary.FuncShowTime(post.PostDate)
+        </time>
+    </td>
+    <td class="board-views"><span class="d-md-none">조회 </span>@post.ReadCount.ToString("N0")</td>
+</tr>

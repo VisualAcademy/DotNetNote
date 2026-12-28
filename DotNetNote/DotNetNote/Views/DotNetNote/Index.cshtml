@@ -1,241 +1,186 @@
-﻿@using Dul
-@using Dul.Web
-
+﻿@using Dul.Web
 @model IEnumerable<Note>
-
 @inject INoteRepository NoteRepositoryReference
 
 @{
-    ViewData["Title"] = "게시판 리스트";
+    ViewData["Title"] = "게시판";
+    var pager = (PagerBase)ViewBag.PageModel;
+    int pageCount = (int)Math.Ceiling((double)pager.RecordCount / pager.PageSize);
+    int currentPage = pager.PageNumber;
+    int firstPage = Math.Clamp(currentPage - 2, 1, Math.Max(1, pageCount - 4));
+    int lastPage = Math.Min(firstPage + 4, pageCount);
+
+    string? PageUrl(int page) => pager.SearchMode
+        ? Url.Action("Index", new { Page = page, pager.SearchField, pager.SearchQuery })
+        : Url.Action("Index", new { Page = page });
 }
 
-<!-- Page Content -->
-<div class="container">
+<link rel="stylesheet" href="~/css/dotnetnote-board.css" asp-append-version="true" />
 
-    <div class="m-5" id="dotnetnote-list">
-        <h2 style="text-align:center;">게시판</h2>
-        <span style="color: #ff0000">
-            글 목록 - ASP.NET Core 11.0 학습용 완성형 게시판입니다.
-        </span>
-        <hr />
-
-        <div style="margin-bottom: 10px;">
-            <button type="button" class="btn btn-secondary" onclick="printSelected()">
-                Print Selected
-            </button>
+<section id="dotnetnote-list" lang="ko" aria-labelledby="board-title">
+    <div class="board-heading">
+        <h1 id="board-title">게시판</h1>
+        <p>ASP.NET Core 11.0 학습용 게시판입니다.</p>
+        <div class="board-actions">
+            <form asp-action="Print" method="get" target="_blank" rel="noopener" id="board-print">
+                <input type="hidden" name="ids" />
+                <button class="btn btn-outline-secondary" type="submit" disabled>
+                    <i class="fa fa-print" aria-hidden="true"></i>
+                    선택 인쇄<span id="board-selected" aria-live="polite"></span>
+                    <span class="sr-only">(새 창)</span>
+                </button>
+            </form>
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="fa fa-pencil" aria-hidden="true"></i> 글쓰기
+            </a>
         </div>
-
-        <div style="font-style:italic;text-align:right;font-size:8pt;">
-            Total Record: @ViewBag.TotalRecord
-        </div>
-
-        <div class="table-responsive">
-            <table class="table table-bordered table-hover">
-                <colgroup>
-                    <col style="width: 30px;" />
-                    <col style="width: 100px;" />
-                    <col style="width: 400px;" />
-                    <col style="width: 50px;" />
-                    <col style="width: 80px;" />
-                    <col style="width: 90px;" />
-                    <col style="width: 60px;" />
-                    <col style="width: 20px;" />
-                </colgroup>
-                <tr class="thead-light">
-                    <th style="width:30px; text-align:center;">
-                        <input type="checkbox" onclick="toggleAll(this)" />
-                    </th>
-                    <th style="width:100px; text-align:center;">
-                        @Html.DisplayNameFor(model => model.Id)
-                    </th>
-                    <th style="width: auto; text-align:center;">
-                        @Html.DisplayNameFor(model => model.Title)
-                    </th>
-                    <th style="width:50px; text-align:center;">
-                        @Html.DisplayNameFor(model => model.FileName)
-                    </th>
-                    <th style="width:80px; text-align:center;">
-                        @Html.DisplayNameFor(model => model.Name)
-                    </th>
-                    <th style="width:90px; text-align:center;">
-                        @Html.DisplayNameFor(model => model.PostDate)
-                    </th>
-                    <th style="width:60px; text-align:center; white-space:nowrap;">
-                        @Html.DisplayNameFor(model => model.ReadCount)
-                    </th>
-                    <th>
-                        &nbsp;
-                    </th>
-                </tr>
-
-                <cache expires-after="@TimeSpan.FromMinutes(10)">
-                    @* 최근 공지 글 2개 출력: 캐싱 적용 *@
-                    @foreach (var item in NoteRepositoryReference.GetNoteSummaryByCategory("Notice").Take(2))
-                    {
-                        <tr>
-                            <td style="text-align:center;">
-                                <input type="checkbox" class="note-checkbox" value="@item.Id" />
-                            </td>
-                            <td style="text-align:center;">
-                                <span class="badge badge-success" style="font-size:xx-small">NOTICE</span>
-                            </td>
-                            <td>
-                                @Html.Raw(BoardLibrary.FuncStep(item.Step))
-                                <a asp-action="Details" asp-route-id="@item.Id">
-                                    <strong>
-                                        @StringLibrary.CutStringUnicode(item.Title, 35)
-                                    </strong>
-                                </a>
-                                <small>
-                                    @Html.Raw(BoardLibrary.ShowCommentCount(item.CommentCount))
-                                </small>
-                                @Html.Raw(BoardLibrary.FuncNew(item.PostDate))
-                            </td>
-                            <td style="text-align:center;">
-                                @Html.Raw(BoardLibrary.FuncFileDownSingle(item.Id, item.FileName, item.FileSize.ToString(), "DotNetNote", "/BoardDown/"))
-                            </td>
-                            <td style="text-align:center;">
-                                @Html.DisplayFor(modelItem => item.Name)
-                            </td>
-                            <td style="text-align:center; font-size: xx-small;">
-                                @BoardLibrary.FuncShowTime(item.PostDate)
-                            </td>
-                            <td style="text-align:right; font-size: xx-small;">
-                                @Html.DisplayFor(modelItem => item.ReadCount)
-                            </td>
-                            <td>
-                                &nbsp;
-                            </td>
-                        </tr>
-                    }
-                </cache>
-
-                @* 게시글 출력 *@
-                @if (Model != null)
-                {
-                    @foreach (var item in Model)
-                    {
-                        <tr>
-                            <td style="text-align:center;">
-                                <input type="checkbox" class="note-checkbox" value="@item.Id" />
-                            </td>
-                            <td style="text-align:center; font-size: xx-small;">
-                                @if (item.Step == 0)
-                                {
-                                    @Html.DisplayFor(modelItem => item.Id)
-                                }
-                                else
-                                {
-                                    <text>&nbsp;</text>
-                                }
-                            </td>
-                            <td>
-                                @Html.Raw(BoardLibrary.FuncStep(item.Step))
-                                <a asp-action="Details" asp-route-id="@item.Id">
-                                    @StringLibrary.CutStringUnicode(item.Title, 35)
-                                </a>
-                                <small>
-                                    @Html.Raw(BoardLibrary.ShowCommentCount(item.CommentCount))
-                                </small>
-                                @Html.Raw(BoardLibrary.FuncNew(item.PostDate))
-                            </td>
-                            <td style="text-align:center;">
-                                @Html.Raw(BoardLibrary.FuncFileDownSingle(item.Id, item.FileName, item.FileSize.ToString(), "DotNetNote", "/BoardDown/"))
-                            </td>
-                            <td style="text-align:center;">
-                                @(string.IsNullOrEmpty(item.Name)
-                                    ? "(Unknown)"
-                                    : (item.Name.Length > 5 ? item.Name.Substring(0, 5) : item.Name))
-                            </td>
-                            <td style="text-align:center; font-size: xx-small;">
-                                @BoardLibrary.FuncShowTime(item.PostDate)
-                            </td>
-                            <td style="text-align:right; font-size: xx-small;">
-                                @Html.DisplayFor(modelItem => item.ReadCount)
-                            </td>
-                            <td>
-                                &nbsp;
-                            </td>
-                        </tr>
-                    }
-                }
-            </table>
-        </div>
-
-        <table style="width: 100%; margin-left: auto; margin-right: auto; border: 0;">
-            <tr>
-                <td style="text-align:center;">
-                    <div class="d-flex">
-                        <dnn-paging-helper url="@Context.Request.Path"
-                                           page-index='Convert.ToInt32(Context.Request.Query["Page"])'
-                                           page-size="10"
-                                           record-count="@ViewBag.TotalRecord"
-                                           search-mode='Convert.ToBoolean(ViewBag.SearchMode)'
-                                           search-field="@ViewBag.SearchField"
-                                           search-query="@ViewBag.SearchQuery">
-                        </dnn-paging-helper>
-                    </div>
-                </td>
-            </tr>
-            <tr>
-                <td class="text-center">
-                    @await Html.PartialAsync("_AdvancedPagingWithCss", ViewBag.PageModel as PagerBase)
-                </td>
-            </tr>
-            <tr>
-                <td style="text-align:right;">
-                    <a asp-action="Create" class="btn btn-primary">글쓰기</a>
-                </td>
-            </tr>
-            <tr>
-                <td style="text-align:center;">
-                    @await Html.PartialAsync("_SearchForm")
-                    <br />
-                    @if (ViewBag.SearchMode)
-                    {
-                        <a asp-controller="DotNetNote" asp-action="Index"
-                           class="btn btn-success">검색 완료</a>
-                    }
-                </td>
-            </tr>
-        </table>
     </div>
 
-    @section Scripts {
-        <script>
-                function toggleAll(source) {
-                    document.querySelectorAll(".note-checkbox").forEach(function (cb) {
-                        cb.checked = source.checked;
-                    });
-                }
+    <div class="board-toolbar">
+        <div>
+            @if (Model != null && pager.RecordCount >= 0)
+            {
+                <span>@(pager.SearchMode ? "검색 결과" : "전체 글") <strong>@pager.RecordCount.ToString("N0")</strong>건</span>
+            }
+            @if (pager.SearchMode)
+            {
+                <a asp-action="Index" class="board-reset"><i class="fa fa-refresh" aria-hidden="true"></i> 검색 초기화</a>
+            }
+        </div>
+        @await Html.PartialAsync("_SearchForm", pager)
+    </div>
 
-                function printSelected() {
-                    var ids = [];
-
-                    document.querySelectorAll(".note-checkbox:checked").forEach(function (cb) {
-                        ids.push(cb.value);
-                    });
-
-                    if (ids.length === 0) {
-                        alert("선택된 게시글이 없습니다.");
-                        return;
+    <table class="board-table">
+        <caption class="sr-only">게시글 목록</caption>
+        <thead>
+            <tr>
+                <th scope="col" class="board-check">
+                    <label>
+                        <input type="checkbox" id="board-all" aria-label="이 페이지의 게시글 전체 선택" disabled />
+                        <span class="d-md-none">전체 선택</span>
+                    </label>
+                </th>
+                <th scope="col" class="board-id">@Html.DisplayNameFor(model => model.Id)</th>
+                <th scope="col" class="board-subject">@Html.DisplayNameFor(model => model.Title)</th>
+                <th scope="col" class="board-file">@Html.DisplayNameFor(model => model.FileName)</th>
+                <th scope="col" class="board-author">@Html.DisplayNameFor(model => model.Name)</th>
+                <th scope="col" class="board-date">@Html.DisplayNameFor(model => model.PostDate)</th>
+                <th scope="col" class="board-views">@Html.DisplayNameFor(model => model.ReadCount)</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!pager.SearchMode && Model != null)
+            {
+                <cache expires-after="@TimeSpan.FromMinutes(10)">
+                    @foreach (var item in NoteRepositoryReference.GetNoteSummaryByCategory("Notice").Take(2))
+                    {
+                        @await Html.PartialAsync("_BoardListRow", (item, true))
                     }
-
-                    window.open("/DotNetNote/Print?ids=" + ids.join(","), "_blank");
+                </cache>
+            }
+            @if (Model == null || !Model.Any())
+            {
+                <tr>
+                    <td colspan="7" class="board-empty">
+                        @if (Model == null)
+                        {
+                            <strong>게시글을 불러오지 못했습니다.</strong>
+                            <a href="@PageUrl(currentPage)">다시 시도</a>
+                        }
+                        else if (pager.RecordCount > 0)
+                        {
+                            <strong>이 페이지에는 게시글이 없습니다.</strong>
+                            <a href="@PageUrl(1)">첫 페이지로 이동</a>
+                        }
+                        else if (pager.SearchMode)
+                        {
+                            <strong>검색 결과가 없습니다.</strong>
+                            <span>검색 조건이나 검색어를 바꿔 보세요.</span>
+                        }
+                        else
+                        {
+                            <strong>아직 등록된 글이 없습니다.</strong>
+                            <a asp-action="Create">첫 글 작성하기</a>
+                        }
+                    </td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var item in Model)
+                {
+                    @await Html.PartialAsync("_BoardListRow", (item, false))
                 }
-        </script>
+            }
+        </tbody>
+    </table>
 
-        @if (TempData["Message"] != null)
-        {
-            <link href="~/lib/toastr/toastr.min.css" rel="stylesheet" />
-            <script src="~/lib/toastr/toastr.min.js"></script>
-            <script>
-                    $(function () {
-                        toastr.info('@TempData["Message"]');
-                    });
-            </script>
-        }
+    @if (pageCount > 1 && currentPage >= 1 && currentPage <= pageCount)
+    {
+        <nav class="board-pager" aria-label="게시글 페이지">
+            <a href="@(currentPage > 1 ? PageUrl(1) : null)" aria-label="첫 페이지"><i class="fa fa-angle-double-left" aria-hidden="true"></i></a>
+            <a href="@(currentPage > 1 ? PageUrl(currentPage - 1) : null)" aria-label="이전 페이지"><i class="fa fa-angle-left" aria-hidden="true"></i></a>
+            @for (int number = firstPage; number <= lastPage; number++)
+            {
+                if (number == currentPage)
+                {
+                    <span aria-current="page">@number<span class="d-sm-none"> / @pageCount</span></span>
+                }
+                else
+                {
+                    <a class="d-none d-sm-inline-flex" href="@PageUrl(number)">@number</a>
+                }
+            }
+            <a href="@(currentPage < pageCount ? PageUrl(currentPage + 1) : null)" aria-label="다음 페이지"><i class="fa fa-angle-right" aria-hidden="true"></i></a>
+            <a href="@(currentPage < pageCount ? PageUrl(pageCount) : null)" aria-label="마지막 페이지"><i class="fa fa-angle-double-right" aria-hidden="true"></i></a>
+        </nav>
     }
+</section>
 
-</div>
-<!-- /.container -->
+@section Scripts {
+    <script>
+        (() => {
+            const board = document.getElementById("dotnetnote-list");
+            const selectAll = board.querySelector("#board-all");
+            const rows = board.querySelectorAll(".note-checkbox");
+            const printForm = board.querySelector("#board-print");
+            const count = board.querySelector("#board-selected");
+
+            function updateSelection() {
+                const selected = [...rows].filter(row => row.checked);
+                const ids = new Set(selected.map(row => row.value));
+                selectAll.disabled = rows.length === 0;
+                selectAll.checked = rows.length > 0 && selected.length === rows.length;
+                selectAll.indeterminate = selected.length > 0 && !selectAll.checked;
+                printForm.elements.ids.value = [...ids].join(",");
+                printForm.querySelector("button").disabled = ids.size === 0;
+                count.textContent = ids.size ? " (" + ids.size + ")" : "";
+            }
+
+            selectAll.addEventListener("change", () => {
+                rows.forEach(row => row.checked = selectAll.checked);
+                updateSelection();
+            });
+
+            // 공지와 일반 목록에 같은 글이 있어도 한 번만 인쇄합니다.
+            rows.forEach(row => row.addEventListener("change", () => {
+                rows.forEach(other => {
+                    if (other.value === row.value) other.checked = row.checked;
+                });
+                updateSelection();
+            }));
+
+            updateSelection();
+            window.addEventListener("pageshow", updateSelection);
+        })();
+    </script>
+
+    @if (TempData["Message"] is string message)
+    {
+        <link href="~/lib/toastr/toastr.min.css" rel="stylesheet" />
+        <script src="~/lib/toastr/toastr.min.js"></script>
+        <script>
+            toastr.info(@Json.Serialize(message));
+        </script>
+    }
+}
