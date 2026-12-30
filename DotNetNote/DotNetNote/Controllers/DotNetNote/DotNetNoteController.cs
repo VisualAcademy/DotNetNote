@@ -136,6 +136,16 @@ public class DotNetNoteController(
     [Authorize] // 스팸 글 때문에 추가
     public async Task<IActionResult> Create(Note model, ICollection<IFormFile> files)
     {
+        if (model.Encoding == "Html")
+        {
+            model.Content = Azunt.Editor.Rendering.EditorViewerSanitizer.Sanitize(model.Content ?? string.Empty);
+            if (string.IsNullOrWhiteSpace(model.Content))
+            {
+                ModelState.AddModelError(nameof(Note.Content), "내용을 작성해 주세요.");
+                return View(model);
+            }
+        }
+
         //파일 업로드 처리 시작
         string fileName = string.Empty;
         int fileSize = 0;

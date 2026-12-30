@@ -1,8 +1,10 @@
 ﻿@model Note
+@addTagHelper *, Azunt.Editor
 @{
     ViewData["Title"] = "글쓰기";
 }
 
+<link rel="stylesheet" href="~/_content/Azunt.Editor/css/azunt-editor.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/dotnetnote-create.css" asp-append-version="true" />
 
 <section id="note-create" lang="ko" aria-labelledby="create-title">
@@ -23,7 +25,7 @@
             <span asp-validation-for="Title" id="title-error"></span>
 
             <div class="create-toolbar">
-                <label asp-for="Content"></label>
+                <label asp-for="Content" id="content-label"></label>
                 <label asp-for="Encoding">본문 형식</label>
                 <select asp-for="Encoding" class="form-control">
                     <option value="Text">일반 텍스트</option>
@@ -31,10 +33,14 @@
                     <option value="Mixed">혼합 (Mixed)</option>
                 </select>
             </div>
+            <fieldset id="rich-editor" hidden disabled aria-labelledby="content-label">
+                <azunt-editor id="note-editor" name="Content" height="340" toolbar-mode="Compact"
+                              show-menu-bar="false" show-toolbar-group-labels="false" />
+            </fieldset>
             <textarea asp-for="Content" class="form-control" rows="10" required
                       placeholder="공유할 내용을 작성하세요" aria-describedby="content-error"></textarea>
             <div class="create-status">
-                <span asp-validation-for="Content" id="content-error"></span>
+                <span asp-validation-for="Content" id="content-error" aria-live="polite"></span>
                 <span id="create-length"></span>
             </div>
 
@@ -99,5 +105,6 @@
         </div>
     </div>
 
+    <script src="~/_content/Azunt.Editor/js/azunt-editor.js" asp-append-version="true"></script>
     <script src="~/js/dotnetnote-create.js" asp-append-version="true"></script>
 }

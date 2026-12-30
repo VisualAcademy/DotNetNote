@@ -122,3 +122,20 @@
     #create-file:not(.sr-only) { flex-basis: 100%; }
     #clear-file { padding-inline: 8px; }
 }
+
+#rich-editor { min-width: 0; }
+#rich-editor:not([hidden]) ~ .create-status { min-height: 0; }
+#rich-editor:not([hidden]) ~ .create-status .field-validation-error { margin: 0; }
+#rich-editor .az-azunt-editor { --azunt-accent: #155db6; --azunt-line: #bdccdd; }
+#rich-editor .az-azunt-editor-canvas { font-size: 16px; }
+#rich-editor .az-azunt-editor-canvas:empty::before {
+    content: "공유할 내용을 작성하세요";
+    color: #62748b;
+    pointer-events: none;
+}
+#rich-editor .az-azunt-editor-canvas[aria-invalid="true"] { box-shadow: inset 0 0 0 2px #b42336; }
+#note-create #rich-editor label { margin: 0; font-weight: normal; }
+#note-create #rich-editor .az-azunt-editor-canvas:focus { outline: none; }
+@media (max-width: 575.98px) {
+    #rich-editor :is(.az-azunt-editor-canvas, .az-azunt-editor-source) { min-height: 240px !important; }
+}
