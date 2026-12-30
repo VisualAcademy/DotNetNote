@@ -1,0 +1,124 @@
+#note-create {
+    --blue: #155db6;
+    --ink: #192b46;
+    --muted: #56677e;
+    --line: #dce4ee;
+    padding: 14px 0 42px;
+    color: var(--ink);
+    font-size: 15px;
+    letter-spacing: -.02em;
+    word-break: keep-all;
+}
+
+#note-create :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.create-back { display: inline-block; padding: 10px 0; color: var(--blue); font-size: 14px; font-weight: 600; }
+#note-create .fa { margin-right: 5px; color: var(--blue); }
+.create-heading, .create-toolbar, .create-status, .create-attachment {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.create-heading { margin: 12px 0 26px; justify-content: space-between; }
+.create-heading h1 { font-size: 32px; font-weight: 700; letter-spacing: -.05em; margin: 0; }
+.create-heading p { margin: 0; color: var(--muted); font-size: 14px; }
+#noteCreateForm {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: clamp(24px, 3vw, 40px);
+}
+
+.create-editor { display: flex; flex-direction: column; }
+#note-create label { font-weight: 600; margin-bottom: 8px; }
+#note-create small { font-size: 13px; color: var(--muted); font-weight: 400; }
+#note-create label small { margin-left: 4px; }
+#note-create .form-control {
+    height: auto;
+    min-height: 46px;
+    padding: 10px 14px;
+    border: 1px solid #bdccdd;
+    border-radius: 8px;
+    color: var(--ink);
+    font-size: 16px;
+}
+
+#note-create .form-control:focus {
+    outline: none;
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(21, 93, 182, .14);
+}
+
+#note-create #Title { font-size: 19px; padding: 12px 16px; }
+.create-toolbar { margin: 20px 0 8px; }
+#note-create .create-toolbar label { margin: 0; }
+#note-create label[for="Encoding"] { margin-left: auto; font-size: 14px; color: var(--muted); font-weight: 400; }
+#note-create #Encoding { width: auto; min-height: 38px; padding: 6px 10px; font-size: 14px; }
+#note-create #Content { flex: 1 0 auto; padding: 16px; resize: vertical; line-height: 1.75; }
+.create-status { margin: 6px 0 14px; min-height: 22px; }
+#create-length { margin-left: auto; font-size: 14px; color: var(--muted); }
+.create-attachment { padding: 12px; border: 1px dashed #a8bbd2; border-radius: 8px; background: #f7faff; }
+#create-file:not(.sr-only), #create-filename { min-width: 0; flex: 1; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+#note-create #create-file.sr-only:focus-visible + .create-picker { outline: 3px solid var(--blue); outline-offset: 3px; }
+#note-create .create-picker { margin: 0; }
+#create-file::file-selector-button, #note-create .create-picker, #clear-file {
+    background: white;
+    color: var(--blue);
+    border: 1px solid #bdccdd;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+#create-file::file-selector-button { margin-right: 12px; }
+#clear-file { color: #a72435; }
+.create-sidebar {
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    padding: 24px;
+    background: #f5f8fc;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+}
+
+.create-sidebar h2 { padding-bottom: 18px; border-bottom: 1px solid var(--line); margin: 0; font-size: 19px; font-weight: 700; }
+.create-sidebar label { margin-top: 18px; }
+.create-sidebar small { margin-top: 6px; }
+.create-sidebar .btn {
+    min-height: 48px;
+    margin-top: 24px;
+    border-radius: 8px;
+    background: var(--blue);
+    border-color: var(--blue);
+    font-weight: 600;
+    font-size: 16px;
+}
+
+.create-sidebar .btn:hover { background: #0d4a92; }
+#note-create .input-validation-error { border-color: #b42336; }
+#note-create .field-validation-error, #note-create .validation-summary-errors {
+    color: #ad2136;
+    font-size: 14px;
+    margin-top: 5px;
+}
+
+@media (max-width: 991.98px) {
+    #noteCreateForm { grid-template-columns: minmax(0, 1fr); }
+    .create-heading { align-items: flex-start; flex-direction: column; }
+    #note-create #Content { height: 280px; }
+}
+
+@media (max-width: 575.98px) {
+    #note-create { padding-block: 2px 24px; }
+    .create-heading { margin: 8px 0 20px; }
+    .create-heading h1 { font-size: 28px; }
+    .create-heading p { line-height: 1.6; }
+    #note-create #Title { font-size: 17px; }
+    #note-create #Content { height: 240px; }
+    .create-sidebar { padding: 18px; }
+    .create-attachment { flex-wrap: wrap; }
+    #create-file:not(.sr-only) { flex-basis: 100%; }
+    #clear-file { padding-inline: 8px; }
+}
