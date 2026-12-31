@@ -60,7 +60,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Azunt.AttachmentManagement" Version="1.0.0" />
+        <PackageReference Include="Azunt.AttachmentManagement" Version="1.0.1" />
         <PackageReference Include="Azunt.ConclusionManagement" Version="1.0.2" />
         <PackageReference Include="Azunt.Editor" Version="0.8.18" />
         <PackageReference Include="Azunt.InstructionManagement" Version="1.0.0" />
