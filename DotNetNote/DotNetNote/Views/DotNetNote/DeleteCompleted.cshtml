@@ -1,7 +1,24 @@
-﻿@{ 
-    Layout = null;
+@{
+    bool deleted = TempData.Peek("Message") as string == "데이터가 삭제되었습니다.";
+    if (deleted)
+    {
+        // 목록으로 돌아갔을 때 같은 알림이 다시 표시되지 않도록 합니다.
+        TempData.Remove("Message");
+    }
+    ViewData["Title"] = deleted ? "게시글 삭제 완료" : "게시글 삭제 안내";
 }
-<script>
-    window.alert("삭제되었습니다.");
-    window.location.href = "/DotNetNote/Index";
-</script>
+
+<link rel="stylesheet" href="~/css/dotnetnote-delete.css" asp-append-version="true" />
+
+<section id="dotnetnote-delete" class="text-center" lang="ko" aria-labelledby="result-title">
+    <i class="fa fa-4x mb-3 @(deleted ? "fa-check-circle text-success" : "fa-info-circle text-primary")"
+       aria-hidden="true"></i>
+    <h1 id="result-title">@(deleted ? "게시글을 삭제했습니다" : "게시글 삭제 안내")</h1>
+    @if (!deleted)
+    {
+        <p>삭제 결과는 게시글 목록에서 확인해 주세요.</p>
+    }
+    <a asp-action="Index" class="btn btn-primary bg-primary text-white mt-4">
+        <span class="text-white font-weight-bold">게시글 목록으로 <i class="fa fa-arrow-right ml-1" aria-hidden="true"></i></span>
+    </a>
+</section>
