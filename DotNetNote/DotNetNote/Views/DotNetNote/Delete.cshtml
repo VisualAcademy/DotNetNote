@@ -1,49 +1,58 @@
-﻿@section Scripts {
-    <!-- http://bootboxjs.com -->
-    <script src="~/lib/bootbox/bootbox.js"></script>
+@{
+    ViewData["Title"] = "게시글 삭제";
+    string? error = ViewBag.Message;
 }
 
-<script>
-    function ConfirmDelete() {
-        var varFlag = false;
-        var txtId = document.getElementById("password");
-        if (txtId.value.length == 0) {
-            bootbox.alert("비밀번호를 입력하세요.", function () { });
-            txtId.focus();
-            return false;
-        }
+<link rel="stylesheet" href="~/css/dotnetnote-delete.css" asp-append-version="true" />
 
-        varFlag = false;
-        bootbox.confirm("현재 글을 삭제하시겠습니까?", function (result) {
-            if (result == true) {
-                //document.forms[0].submit();
-                document.getElementById("frmDeleteForm").submit(); 
-            }
-        });
-        return varFlag;
-    }
-</script>
+<section id="dotnetnote-delete" lang="ko" aria-labelledby="delete-title">
+    <header>
+        <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 1 1h10q1 0 1-1l1-14M10 10v7m4-7v7" />
+        </svg>
+        <div>
+            <span>게시판 · 글 번호 @ViewBag.Id</span>
+            <h1 id="delete-title">@ViewData["Title"]</h1>
+        </div>
+    </header>
 
-<h2 style="text-align:center;">게시판</h2>
-<span style="color:#ff0000;">
-    글 삭제 - 글을 삭제하려면 글 작성시에 기록하였던 비밀번호가 필요합니다.
-</span>
-<hr />
-<div style="text-align: center;">
-    <form id="frmDeleteForm" asp-action="Delete" 
-          method="post" onsubmit="return ConfirmDelete();">
-        <span class="text-danger">@ViewBag.Id</span>번 글을 지우시겠습니까?
-        <input type="hidden" name="id" id="id" value="@ViewBag.Id" />
-        <br />
-        비밀번호 :
-        <input type="password" name="password" id="password" 
-               style="width:120px;display:inline-block;" class="form-control" />
-        <input type="submit" value="지우기" class="btn btn-danger" 
-               style="display:inline-block;" />
-        <a asp-action="Details" asp-route-id="@ViewBag.Id" 
-           class="btn btn-default">취소</a>
-        <br />
-        <span class="text-danger">@ViewBag.Message</span>
-        <br />
+    <form id="frmDeleteForm" asp-action="Delete" method="post">
+        <input type="hidden" name="id" value="@ViewBag.Id" />
+        <label for="password">게시글 비밀번호</label>
+        <p id="password-hint">글을 작성할 때 설정한 비밀번호를 입력해 주세요.</p>
+        <input class="form-control" type="password" name="password" id="password" required
+               autocomplete="off" aria-invalid="@(string.IsNullOrEmpty(error) ? "false" : "true")"
+               aria-describedby="password-hint password-error" />
+        <div id="password-error" role="alert">@error</div>
+        <div class="delete-actions">
+            <a asp-action="Details" asp-route-id="@ViewBag.Id" class="btn">취소</a>
+            <button type="submit" class="btn btn-danger" aria-haspopup="dialog">게시글 삭제</button>
+        </div>
     </form>
-</div>
+
+    <dialog id="delete-confirm" aria-labelledby="confirm-title" aria-describedby="confirm-warning">
+        <h2 id="confirm-title">@(ViewBag.Id)번 글을 삭제할까요?</h2>
+        <p id="confirm-warning">삭제한 게시글은 복구할 수 없습니다.</p>
+        <div class="delete-actions">
+            <button type="button" class="btn" autofocus>취소</button>
+            <button type="submit" form="frmDeleteForm" class="btn btn-danger">삭제하기</button>
+        </div>
+    </dialog>
+</section>
+
+@section Scripts {
+    <script>
+        (() => {
+            const form = document.getElementById("frmDeleteForm");
+            const dialog = document.getElementById("delete-confirm");
+            form.addEventListener("submit", event => {
+                if (dialog.open && dialog.contains(event.submitter)) return;
+
+                event.preventDefault();
+                dialog.showModal();
+            });
+            dialog.querySelector('button[type="button"]').addEventListener("click", () => dialog.close());
+        })();
+    </script>
+}

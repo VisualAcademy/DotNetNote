@@ -1,0 +1,80 @@
+#dotnetnote-delete,
+#dotnetnote-delete dialog {
+    padding: clamp(22px, 4vw, 38px);
+    background: #fff;
+    border: 1px solid #dce4ee;
+    border-radius: 16px;
+    box-shadow: 0 12px 36px rgba(25, 43, 70, .09);
+    color: #192b46;
+    letter-spacing: -.02em;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+
+#dotnetnote-delete {
+    max-width: 500px;
+    margin: clamp(24px, 8vh, 84px) auto;
+}
+
+#dotnetnote-delete header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 24px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid #dce4ee;
+}
+
+#dotnetnote-delete svg {
+    flex: none;
+    padding: 13px;
+    color: #ba2439;
+    background: #fff0f2;
+    border-radius: 14px;
+}
+
+#dotnetnote-delete h1,
+#dotnetnote-delete h2 {
+    margin: 4px 0 0;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -.04em;
+}
+
+#dotnetnote-delete span,
+#dotnetnote-delete p {
+    color: #56677e;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+#dotnetnote-delete label { margin: 0; font-weight: 600; }
+#dotnetnote-delete p { margin: 6px 0 12px; }
+#dotnetnote-delete input { height: 48px; border-radius: 8px; font-size: 16px; }
+#dotnetnote-delete input[aria-invalid="true"] { border-color: #ba2439; }
+#dotnetnote-delete #password-error { color: #ae1e34; font-size: 14px; margin-top: 8px; }
+
+#dotnetnote-delete .delete-actions {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr;
+    gap: 12px;
+    margin-top: 26px;
+}
+
+#dotnetnote-delete .btn {
+    display: grid;
+    place-items: center;
+    min-height: 46px;
+    border-radius: 8px;
+    font-weight: 600;
+    padding-inline: 6px;
+}
+
+#dotnetnote-delete .btn:not(.btn-danger) { color: #192b46; border-color: #cad5e3; }
+#dotnetnote-delete .btn:not(.btn-danger):hover { background: #f3f6fa; }
+#dotnetnote-delete .btn-danger { color: white; background: #ba2439; border-color: transparent; }
+#dotnetnote-delete .btn-danger:hover { background: #991b2e; }
+#dotnetnote-delete :focus-visible { outline: 3px solid #155db6; outline-offset: 3px; }
+#dotnetnote-delete dialog { width: min(420px, 100% - 32px); margin: auto; }
+#dotnetnote-delete dialog::backdrop { background: rgba(19, 34, 58, .52); }
+#dotnetnote-delete h2 { font-size: 21px; }
