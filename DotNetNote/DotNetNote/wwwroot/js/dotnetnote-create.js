@@ -11,6 +11,7 @@ $(function () {
     const filename = document.getElementById('create-filename');
     const clearFile = document.getElementById('clear-file');
     const submit = form.querySelector('[type="submit"]');
+    const submitLabel = submit.textContent;
     const reminder = $('#autosaveReminderModal');
     const minute = 60000;
     let warningTimer;
@@ -148,12 +149,12 @@ $(function () {
         }
         stopTimers();
         submit.disabled = true;
-        submit.textContent = '등록 중…';
+        submit.textContent = submit.dataset.busyLabel || '등록 중…';
     });
 
     window.addEventListener('pageshow', () => {
         submit.disabled = false;
-        submit.textContent = '글 등록';
+        submit.textContent = submitLabel;
         updateFields();
     });
     updateFields();
