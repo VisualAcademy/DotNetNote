@@ -1,37 +1,59 @@
-﻿<h2 style="text-align:center;">게시판</h2>
-<span style="color: #ff0000">
-    댓글 삭제 - 정확한 암호를 입력하시면 댓글를 삭제하실 수 있습니다.
-</span>
-<hr />
-<form asp-controller="DotNetNote" asp-action="CommentDelete" method="post">
-    <input type="hidden" name="BoardId" value="@ViewBag.BoardId" />
-    <input type="hidden" name="Id" value="@ViewBag.Id" />
-    <table style="width: 500px; margin-left: auto; margin-right: auto;">
-        <tr>
-            <td class="text-center">
-                <i class="glyphicon glyphicon-lock"></i>
-                <span style="font-size: 12pt;"> 댓글 삭제</span>
-            </td>
-        </tr>
-        <tr>
-            <td class="text-center">
-                <span>
-                    해당 댓글를 삭제하시려면 올바른 암호를 입력하십시오.
-                </span>
-                <br />
-                암호(<u>P</u>):
-                <input type="password" name="txtPassword" maxlength="40" 
-                       class="form-control" accesskey="P" tabindex="2" 
-                       style="width:250px; display:inline-block;" />
-            </td>
-        </tr>
-        <tr>
-            <td style="text-align: center;">
-                <input type="submit" value="삭제" class="btn btn-danger" />
-                <input type="button" value="뒤로" onclick="history.go(-1);" 
-                       class="btn btn-default"><br />
-                <span class="text-danger">@ViewBag.ErrorMessage</span>
-            </td>
-        </tr>
-    </table>
-</form>
+@{
+    ViewData["Title"] = "댓글 삭제";
+    string? error = ViewBag.ErrorMessage;
+}
+
+<link rel="stylesheet" href="~/css/dotnetnote-delete.css" asp-append-version="true" />
+
+<section id="dotnetnote-delete" lang="ko" aria-labelledby="delete-title">
+    <header>
+        <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 1 1h10q1 0 1-1l1-14M10 10v7m4-7v7" />
+        </svg>
+        <div>
+            <span>@(ViewBag.BoardId)번 글 · @(ViewBag.Id)번 댓글</span>
+            <h1 id="delete-title">@ViewData["Title"]</h1>
+        </div>
+    </header>
+
+    <form id="frmDeleteForm" asp-action="CommentDelete" method="post">
+        <input type="hidden" name="BoardId" value="@ViewBag.BoardId" />
+        <input type="hidden" name="Id" value="@ViewBag.Id" />
+        <label for="password">댓글 비밀번호</label>
+        <p id="password-hint">댓글을 작성할 때 설정한 비밀번호를 입력해 주세요.</p>
+        <input class="form-control" type="password" name="txtPassword" maxlength="40" accesskey="P" id="password" required
+               autocomplete="off" aria-invalid="@(string.IsNullOrEmpty(error) ? "false" : "true")"
+               aria-describedby="password-hint password-error" />
+        <div id="password-error" role="alert">@error</div>
+        <div class="delete-actions">
+            <a asp-action="Details" asp-route-id="@ViewBag.BoardId" asp-fragment="note-comments" class="btn">취소</a>
+            <button type="submit" class="btn btn-danger" aria-haspopup="dialog">댓글 삭제</button>
+        </div>
+    </form>
+
+    <dialog id="delete-confirm" aria-labelledby="confirm-title" aria-describedby="confirm-warning">
+        <h2 id="confirm-title">@(ViewBag.Id)번 댓글을 삭제할까요?</h2>
+        <p id="confirm-warning">삭제한 댓글은 복구할 수 없습니다.</p>
+        <div class="delete-actions">
+            <button type="button" class="btn" autofocus>취소</button>
+            <button type="submit" form="frmDeleteForm" class="btn btn-danger">삭제하기</button>
+        </div>
+    </dialog>
+</section>
+
+@section Scripts {
+    <script>
+        (() => {
+            const form = document.getElementById("frmDeleteForm");
+            const dialog = document.getElementById("delete-confirm");
+            form.addEventListener("submit", event => {
+                if (dialog.open && dialog.contains(event.submitter)) return;
+
+                event.preventDefault();
+                dialog.showModal();
+            });
+            dialog.querySelector('button[type="button"]').addEventListener("click", () => dialog.close());
+        })();
+    </script>
+}
